@@ -49,9 +49,9 @@ the library and why it did not fit.
 
 ## Test quality
 
-- Before adding a test, identify the specific behavior, a credible mistake it should catch, and an independently justified expected result.
-- Prefer small, fast, reliable tests whose failures identify the broken behavior. Use integration/E2E tests for interactions isolated tests cannot establish.
+- Before adding a test, name the specific behavior it protects, a credible mistake it catches, and an independently justified expected result.
+- Prefer small, fast, reliable tests with diagnostic failures. Use integration/E2E tests for interactions isolated tests cannot establish.
 - Do not reproduce implementation logic in assertions or mocks.
-- Protect contracts, not incidental internal structure.
-- Distinguish temporary development scaffolding from checks worth maintaining.
+- Base checks on observable contracts. Avoid dependencies on incidental implementation details.
+- Distinguish temporary scaffolding from checks worth maintaining.
 - Never delete or weaken a failing test just to make the suite pass.

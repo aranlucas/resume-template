@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { onTestFinished, test } from "vitest";
@@ -97,4 +97,10 @@ test("an actual TeX failure preserves the last successful output pair", () => {
   assert.deepEqual(readFileSync(`${out}.tex`), tex);
   assert.deepEqual(readFileSync(`${out}.pdf`), pdf);
   assert.match(readFileSync(`${out}.log`, "utf8"), /Undefined control sequence/);
+  assert.deepEqual(readdirSync(root).toSorted(), [
+    "document.log",
+    "document.pdf",
+    "document.tex",
+    "invalid.tex",
+  ]);
 });
