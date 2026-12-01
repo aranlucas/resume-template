@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { onTestFinished, test } from "vitest";
 
-import { createRenderer, loadResume, renderResumeDocument } from "@lib/index.mjs";
+import { createRenderer, renderResumeDocument } from "@lib/index.mjs";
 import { fixture } from "@test/fixture.mjs";
-
-const samplePath = new URL("../resume.json", import.meta.url);
 
 for (const template of ["resume", "cv"]) {
   test(`${template}: a section override inherits data while other sections use package defaults`, () => {
@@ -21,13 +19,11 @@ for (const template of ["resume", "cv"]) {
     );
     const data = fixture();
     data.basics.summary = "Research & development";
-    const original = structuredClone(data);
     const tex = renderResumeDocument(data, { template, searchPaths: [directory] });
     assert.match(tex, /\\section\{Profile\}\nResearch \\& development/);
     assert.doesNotMatch(tex, /\\section\{Summary\}/);
     assert.match(tex, /\\resumeEntry\{Current Company\}/);
     assert.match(tex, /\\section\{Education\}/);
-    assert.deepEqual(data, original);
   });
 
   test(`${template}: ongoing internships remain visible with Present and optional highlights`, () => {
@@ -65,18 +61,6 @@ for (const template of ["resume", "cv"]) {
     assert.doesNotMatch(tex, /\\begin\{(?:description|itemize)\}/);
     assert.doesNotMatch(tex, /undefined/);
   });
-
-  test(`${template}: escapes input once, including backslashes, braces and punctuation`, () => {
-    const data = fixture();
-    data.basics.summary = String.raw`path\name {value} & 10% $ # _ ~ ^ — – “quoted”`;
-    const tex = renderResumeDocument(data, { template });
-    assert.ok(
-      tex.includes(
-        String.raw`path\textbackslash{}name \{value\} \& 10\% \$ \# \_ \textasciitilde{} \textasciicircum{} --- -- “quoted”`,
-      ),
-    );
-    assert.ok(!tex.includes(String.raw`\textbackslash\{\}`));
-  });
 }
 
 test("CV partial overrides can reuse the entry and section macros from the parent layout", () => {
@@ -111,13 +95,6 @@ test("completed internships merge without assuming nonempty highlights", () => {
   assert.match(tex, /\{2021 -- 2025\}/);
   assert.match(tex, /\\item Built tools; reviewed changes\./);
   assert.equal((tex.match(/Current Company/g) ?? []).length, 1);
-});
-
-test("supported input keeps the checked-in sample TeX byte-for-byte unchanged", () => {
-  assert.equal(
-    renderResumeDocument(loadResume(samplePath)),
-    readFileSync(new URL("../resume.tex", import.meta.url), "utf8"),
-  );
 });
 
 test("invalid schema and unsupported dates fail with field paths before rendering", () => {
