@@ -61,7 +61,8 @@ jobs:
       contents: read
     with:
       verify: true
-      template-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      bundled-fonts-only: true
+      template-ref: ${{ github.sha }}
   cv:
     uses: ./.github/workflows/build-resume.yml
     permissions:
@@ -70,5 +71,6 @@ jobs:
       artifact-name: cv
       template: cv
       output: cv
-      template-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      bundled-fonts-only: true
+      template-ref: ${{ github.sha }}
     if: ${{ github.event.pull_request.draft != true }}
