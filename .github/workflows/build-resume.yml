@@ -38,6 +38,10 @@ on:
         description: Run this template revision's PDF regression suite (requires dev dependencies)
         type: boolean
         default: false
+      bundled-fonts-only:
+        description: Install Font Awesome separately for the bundled layouts
+        type: boolean
+        default: false
       runs-on:
         description: Runner label for the build job
         type: string
@@ -64,14 +68,35 @@ jobs:
           working-directory: .resume-template
           install: false
       - name: Install TeX Live
+        env:
+          BUNDLED_FONTS_ONLY: ${{ inputs.bundled-fonts-only }}
         run: |
           # The hosted Azure mirror repeatedly stalled TeX downloads until job timeout.
           if [ -f /etc/apt/apt-mirrors.txt ]; then
             printf '%s\n' 'https://archive.ubuntu.com/ubuntu' | sudo tee /etc/apt/apt-mirrors.txt
           fi
           sudo apt-get update -q
+          extra_fonts=()
+          if [ "$BUNDLED_FONTS_ONLY" != true ]; then
+            extra_fonts+=(texlive-fonts-extra)
+          fi
           sudo apt-get install -yq --no-install-recommends \
-            texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended texlive-fonts-extra lmodern poppler-utils
+            texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended lmodern poppler-utils "${extra_fonts[@]}"
+      - name: Install bundled layout fonts
+        if: inputs.bundled-fonts-only
+        run: |
+          export TEXMFHOME="$RUNNER_TEMP/resume-texmf/home"
+          export TEXMFCONFIG="$RUNNER_TEMP/resume-texmf/config"
+          export TEXMFVAR="$RUNNER_TEMP/resume-texmf/var"
+          mkdir -p "$TEXMFHOME" "$TEXMFCONFIG" "$TEXMFVAR"
+          archive="$RUNNER_TEMP/resume-fontawesome.tar.xz"
+          curl --fail --silent --show-error --location \
+            https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final/archive/fontawesome.tar.xz \
+            --output "$archive"
+          printf '%s  %s\n' a2e24ac5e56f16af8b6c4b7e95b190f44d7b631e1072c6abc0a2ff581750e242 "$archive" | sha256sum --check
+          tar -xJf "$archive" -C "$TEXMFHOME"
+          updmap-user --enable Map=fontawesome.map
+          printf 'TEXMFHOME=%s\nTEXMFCONFIG=%s\nTEXMFVAR=%s\n' "$TEXMFHOME" "$TEXMFCONFIG" "$TEXMFVAR" >> "$GITHUB_ENV"
       - name: Install template
         run: pnpm install --frozen-lockfile --prod=${{ !inputs.verify }} --dir .resume-template
       - name: Verify PDF behavior
