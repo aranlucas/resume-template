@@ -15,6 +15,13 @@ function directory() {
   return path;
 }
 
+function linkTargets(out) {
+  return execFileSync("pdfinfo", ["-url", `${out}.pdf`], {
+    encoding: "utf8",
+    timeout: 10_000,
+  }).split(/\s+/);
+}
+
 function inspect(out) {
   const info = execFileSync("pdfinfo", [`${out}.pdf`], { encoding: "utf8", timeout: 10_000 });
 
@@ -49,6 +56,30 @@ test("the sample stays one page with unchanged ATS text and TeX", () => {
 });
 
 for (const template of ["resume", "cv"]) {
+  test(`${template}: long contact URLs wrap without clipping or changing link targets`, () => {
+    const data = fixture();
+    const website = `https://example.org/${"1234567890".repeat(24)}?q=one%20two#end`;
+    const profile = `https://example.com/${"9876543210".repeat(24)}`;
+    data.basics.url = website;
+    data.basics.profiles = [{ network: "Example", url: profile }];
+
+    const out = join(directory(), template);
+    buildPdf(data, out, { template });
+    const { pages, text } = inspect(out);
+    assert.equal(pages, 1);
+    const targets = linkTargets(out);
+
+    for (const url of [website, profile]) {
+      assert.ok(
+        text.replaceAll(/\s/g, "").includes(url.slice("https://".length)),
+        `Clipped ${url}`,
+      );
+      assert.ok(targets.includes(url), `Missing PDF link ${url}`);
+    }
+
+    assert.ok(text.includes(data.basics.summary));
+  });
+
   test(`${template}: optional highlights and escaped text survive actual PDF extraction`, () => {
     const data = fixture();
     data.basics.summary = String.raw`path\name {value} & 10% $ # _ ~ ^ — – “quoted”`;
@@ -78,15 +109,10 @@ test("a long decomposed Unicode name and contact links survive a one-page resume
   assert.ok(text.includes(name));
   assert.ok(text.includes(data.basics.url.replace("https://", "")));
 
-  const links = execFileSync("pdfinfo", ["-url", `${out}.pdf`], {
-    encoding: "utf8",
-    timeout: 10_000,
-  });
-
-  const targets = links.split(/\s+/);
+  const targets = linkTargets(out);
 
   for (const url of [`mailto:${data.basics.email}`, data.basics.url, data.projects[0].url]) {
-    assert.ok(targets.includes(url), `Missing PDF link ${url} in\n${links}`);
+    assert.ok(targets.includes(url), `Missing PDF link ${url} in\n${targets.join("\n")}`);
   }
 });
 

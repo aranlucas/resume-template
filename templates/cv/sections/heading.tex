@@ -7,10 +7,10 @@
 <% endif %>
   \href{mailto:<< basics.email | url >>}{\faEnvelope\space << basics.email | tex >>}
 <% for profile in basics.profiles or [] %>
-  \textbar{} \href{<< profile.url | url >>}{<< profile.url | displayUrl | tex >>}
+  \textbar{} \href{<< profile.url | url >>}{<< profile.url | displayUrl | tex(wrap=true) >>}
 <% endfor %>
 <% if basics.url %>
-  \textbar{} \href{<< basics.url | url >>}{<< basics.url | displayUrl | tex >>}
+  \textbar{} \href{<< basics.url | url >>}{<< basics.url | displayUrl | tex(wrap=true) >>}
 <% endif %>
 <% if basics.location %>
   \textbar{} \faMapMarker\space << [basics.location.city, basics.location.region] | select | join(", ") | tex >>
