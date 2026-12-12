@@ -63,6 +63,33 @@ for (const template of ["resume", "cv"]) {
   });
 }
 
+test("a long decomposed Unicode name and contact links survive a one-page resume build", () => {
+  const data = fixture();
+  const name = "Jänë Éléonore Dœ Exemplár Fernández-Exemple";
+  data.basics.name = name.normalize("NFD");
+  data.basics.url =
+    "https://example.org/portfolio/engineering/technical_documentation?lang=fr&item=one%20two#details";
+  data.projects[0].url = "https://example.org/r%C3%A9sum%C3%A9#overview";
+
+  const out = join(directory(), "unicode");
+  buildPdf(data, out);
+  const { pages, text } = inspect(out);
+  assert.equal(pages, 1);
+  assert.ok(text.includes(name));
+  assert.ok(text.includes(data.basics.url.replace("https://", "")));
+
+  const links = execFileSync("pdfinfo", ["-url", `${out}.pdf`], {
+    encoding: "utf8",
+    timeout: 10_000,
+  });
+
+  const targets = links.split(/\s+/);
+
+  for (const url of [`mailto:${data.basics.email}`, data.basics.url, data.projects[0].url]) {
+    assert.ok(targets.includes(url), `Missing PDF link ${url} in\n${links}`);
+  }
+});
+
 test("the CV continues across pages with synthetic history", () => {
   const data = fixture();
   data.work = Array.from({ length: 20 }, (_, index) => ({
