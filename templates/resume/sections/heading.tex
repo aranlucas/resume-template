@@ -4,8 +4,8 @@
   \small << basics.phone | tex >> $|$
   \href{mailto:<< basics.email | url >>}{<< basics.email | tex >>} $|$
 <% for profile in basics.profiles %>
-  \href{<< profile.url | url >>}{<< profile.url | displayUrl | contactUrlTex >>} $|$
+  \href{<< profile.url | url >>}{<< profile.url | displayUrl | tex(wrap=true) >>} $|$
 <% endfor %>
-  \href{<< basics.url | url >>}{<< basics.url | displayUrl | contactUrlTex >>}
+  \href{<< basics.url | url >>}{<< basics.url | displayUrl | tex(wrap=true) >>}
 \end{center}
 
