@@ -93,7 +93,7 @@ test("PDF builds retain relative input access through a symlinked destination", 
 test("buildPdf validates before filesystem writes or TeX execution", () => {
   const { directory, out } = harness();
   const data = fixture();
-  data.work[0].startDate = "2026-09-01";
+  data.work[0].startDate = "2026-09-32";
   assert.throws(() => buildPdf(data, out), /\/work\/0\/startDate/);
   assert.equal(existsSync(`${out}.tex`), false);
   assert.equal(existsSync(join(directory, "invocation.json")), false);
