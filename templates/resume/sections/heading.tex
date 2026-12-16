@@ -1,11 +1,21 @@
 %----------HEADING-----------------
 \begin{center}
   \textbf{\huge \color{maincolor}{<< basics.name | tex >>}} \\ \vspace{2pt}
-  \small << basics.phone | tex >> $|$
-  \href{mailto:<< basics.email | url >>}{<< basics.email | tex >>} $|$
-<% for profile in basics.profiles %>
-  \href{<< profile.url | url >>}{<< profile.url | displayUrl | tex(wrap=true) >>} $|$
+  \small
+<% set separator = joiner(" $|$ ") %>
+<% if basics.phone %>
+  << separator() >><< basics.phone | tex >>
+<% endif %>
+<% if basics.email %>
+  << separator() >>\href{mailto:<< basics.email | url >>}{<< basics.email | tex >>}
+<% endif %>
+<% for profile in basics.profiles or [] %>
+<% if profile.url %>
+  << separator() >>\href{<< profile.url | url >>}{<< profile.url | displayUrl | tex(wrap=true) >>}
+<% endif %>
 <% endfor %>
-  \href{<< basics.url | url >>}{<< basics.url | displayUrl | tex(wrap=true) >>}
+<% if basics.url %>
+  << separator() >>\href{<< basics.url | url >>}{<< basics.url | displayUrl | tex(wrap=true) >>}
+<% endif %>
 \end{center}
 

@@ -3,7 +3,7 @@
 << section("skills", "Skills") >>
 \begin{description}
 <% for skill in skills %>
-  \item \textbf{<< skill.name | tex >>:} << skill.keywords | join(", ") | tex >>
+  \item \textbf{<< skill.name | tex >>:} << (skill.keywords or []) | join(", ") | tex >>
 <% endfor %>
 \end{description}
 

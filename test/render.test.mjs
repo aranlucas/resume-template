@@ -61,6 +61,75 @@ for (const template of ["resume", "cv"]) {
     assert.doesNotMatch(tex, /\\begin\{(?:description|itemize)\}/);
     assert.doesNotMatch(tex, /undefined/);
   });
+
+  test(`${template}: day-precision dates render as their month`, () => {
+    const data = fixture();
+    data.work = [
+      { name: "Day Range", position: "Engineer", startDate: "2023-10-15", endDate: "2024-02-29" },
+      { name: "Same Month", position: "Engineer", startDate: "2014-08-01", endDate: "2014-08-31" },
+    ];
+    const tex = renderResumeDocument(data, { template });
+    assert.match(tex, /\\resumeEntry\{Day Range\}\{\}\{Engineer\}\{Oct 2023 -- Feb 2024\}/);
+    assert.match(tex, /\\resumeEntry\{Same Month\}\{\}\{Engineer\}\{Aug 2014\}/);
+  });
+
+  test(`${template}: a skill without keywords still renders`, () => {
+    const data = fixture();
+    data.skills = [{ name: "Leadership" }, { name: "Tools", keywords: ["JavaScript"] }];
+    const tex = renderResumeDocument(data, { template });
+    assert.match(tex, /\\item \\textbf\{Leadership:\} *\n/);
+    assert.match(tex, /\\item \\textbf\{Tools:\} JavaScript\n/);
+  });
+
+  test(`${template}: typed dashes and angle brackets stay literal instead of forming ligatures`, () => {
+    const data = fixture();
+    data.basics.summary = "Added --dry-run, --- rules and <<stream>> >> output.";
+    const tex = renderResumeDocument(data, { template });
+    assert.ok(
+      tex.includes(
+        String.raw`Added -{}-dry-run, -{}-{}- rules and \textless{}\textless{}stream\textgreater{}\textgreater{} \textgreater{}\textgreater{} output.`,
+      ),
+    );
+    // Converted Unicode dashes keep their ligatures without merging with a neighbour.
+    data.basics.summary = "1–2 -– ––";
+    assert.ok(renderResumeDocument(data, { template }).includes("1--2 -{}-- --{}--"));
+  });
+}
+
+const separators = { resume: "$|$", cv: String.raw`\textbar{}` };
+
+for (const template of ["resume", "cv"]) {
+  test(`${template}: missing contact fields leave no empty links or stray separators`, () => {
+    for (const present of [[], ["url"], ["phone", "url"], ["phone", "email"], ["email"]]) {
+      const data = fixture();
+      data.basics.profiles = [{ network: "Example", username: "example" }];
+
+      for (const field of ["phone", "email", "url"]) {
+        if (!present.includes(field)) {
+          delete data.basics[field];
+        }
+      }
+
+      const tex = renderResumeDocument(data, { template });
+
+      const heading = tex.slice(
+        tex.indexOf(String.raw`\begin{center}`),
+        tex.indexOf(String.raw`\end{center}`),
+      );
+
+      const message = `${present.join(", ") || "no contacts"}:\n${heading}`;
+      assert.equal(
+        heading.split(separators[template]).length,
+        Math.max(present.length, 1),
+        message,
+      );
+      assert.doesNotMatch(heading, /\\href\{(?:mailto:)?\}/, message);
+
+      for (const field of present) {
+        assert.ok(heading.includes(fixture().basics[field].replace("https://", "")), message);
+      }
+    }
+  });
 }
 
 test("CV partial overrides can reuse the entry and section macros from the parent layout", () => {
@@ -102,10 +171,10 @@ test("invalid schema and unsupported dates fail with field paths before renderin
   data.work[0].highlights = [42];
   assert.throws(() => renderResumeDocument(data), /\/work\/0\/highlights\/0.*must be string/);
   delete data.work[0].highlights;
-  data.work[0].startDate = "2026-09-01";
+  data.work[0].startDate = "2026-09-32";
   assert.throws(
     () => renderResumeDocument(data),
-    /\/work\/0\/startDate must be "YYYY-MM" or "YYYY"/,
+    /\/work\/0\/startDate must be "YYYY-MM-DD", "YYYY-MM" or "YYYY"/,
   );
   data.work[0].startDate = "2026-13";
   assert.throws(() => renderResumeDocument(data), /\/work\/0\/startDate/);

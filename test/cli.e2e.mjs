@@ -37,7 +37,7 @@ for (const [template, heading] of Object.entries({
         /Overfull|Underfull|Warning|Error/,
       );
 
-      data.work[0].startDate = "2026-09-01";
+      data.work[0].startDate = "2026-09-32";
       writeFileSync(input, JSON.stringify(data));
       const invalid = spawnSync(process.execPath, args, { encoding: "utf8", timeout: 120_000 });
       assert.equal(invalid.status, 1);

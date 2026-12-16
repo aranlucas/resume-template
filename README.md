@@ -47,7 +47,7 @@ jobs:
       template: cv # default: resume
 ```
 
-Dates must be `YYYY` or `YYYY-MM`; day-level dates are rejected. In the resume
+Dates may be `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. Day-level dates render at month precision. In the resume
 layout, completed jobs with both dates and a position ending in the word "Intern"
 are merged into "Earlier Experience". Ongoing internships stay separate with
 "Present"; missing dates are omitted and highlights may be absent or empty.
