@@ -28,20 +28,20 @@
     "test:e2e": "e2e run --reporter list,junit"
   },
   "dependencies": {
-    "@jsonresume/schema": "1.3.1",
+    "@jsonresume/schema": "1.11.0",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "nunjucks": "^3.2.4"
   },
   "devDependencies": {
-    "@aranlucas/oxforge": "^0.2.2",
-    "e2e": "0.23.0",
+    "@aranlucas/oxforge": "^0.3.3",
+    "e2e": "0.26.1",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.0",
-    "oxfmt": "^0.74.0",
-    "oxlint": "^1.89.0",
-    "oxlint-tsgolint": "^7.0.2004",
-    "vitest": "5.0.5"
+    "lint-staged": "^17.7.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "vitest": "5.1.2"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": [
