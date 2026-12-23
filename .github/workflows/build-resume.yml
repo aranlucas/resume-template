@@ -42,10 +42,6 @@ on:
         description: Install Font Awesome separately for the bundled layouts
         type: boolean
         default: false
-      preinstalled-tex:
-        description: Use existing TeX, fonts and Poppler instead of installing packages or bundled fonts
-        type: boolean
-        default: false
       runs-on:
         description: Runner label for the build job
         type: string
@@ -72,7 +68,6 @@ jobs:
           working-directory: .resume-template
           install: false
       - name: Install TeX Live
-        if: ${{ !inputs.preinstalled-tex }}
         env:
           BUNDLED_FONTS_ONLY: ${{ inputs.bundled-fonts-only }}
         run: |
@@ -88,7 +83,7 @@ jobs:
           sudo apt-get install -yq --no-install-recommends \
             texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended lmodern poppler-utils "${extra_fonts[@]}"
       - name: Install bundled layout fonts
-        if: inputs.bundled-fonts-only && !inputs.preinstalled-tex
+        if: inputs.bundled-fonts-only
         run: |
           export TEXMFHOME="$RUNNER_TEMP/resume-texmf/home"
           export TEXMFCONFIG="$RUNNER_TEMP/resume-texmf/config"
@@ -103,22 +98,13 @@ jobs:
           updmap-user --enable Map=fontawesome.map
           printf 'TEXMFHOME=%s\nTEXMFCONFIG=%s\nTEXMFVAR=%s\n' "$TEXMFHOME" "$TEXMFCONFIG" "$TEXMFVAR" >> "$GITHUB_ENV"
       - name: Check TeX and Poppler
-        if: inputs.preinstalled-tex || inputs.verify
-        env:
-          TEMPLATE: ${{ inputs.template }}
-          VERIFY: ${{ inputs.verify }}
+        if: inputs.verify
         run: |
           for tool in pdflatex kpsewhich pdfinfo pdftotext; do
             command -v "$tool" || { echo "::error::Missing tool: $tool"; exit 1; }
           done
-          files=(article.cls fontenc.sty geometry.sty titlesec.sty enumitem.sty hyperref.sty bookmark.sty xcolor.sty glyphtounicode.tex)
-          if [ "$TEMPLATE" = resume ] || [ "$VERIFY" = true ]; then
-            files+=(charter.sty bchr8a.pfb)
-          fi
-          if [ "$TEMPLATE" = cv ] || [ "$VERIFY" = true ]; then
-            files+=(lmodern.sty lmr10.pfb fontawesome.sty FontAwesome.pfb)
-          fi
-          for file in "${files[@]}"; do
+          for file in article.cls fontenc.sty geometry.sty titlesec.sty enumitem.sty hyperref.sty bookmark.sty xcolor.sty glyphtounicode.tex \
+            charter.sty bchr8a.pfb lmodern.sty lmr10.pfb fontawesome.sty FontAwesome.pfb; do
             kpsewhich "$file" || { echo "::error::Missing TeX file: $file"; exit 1; }
           done
       - name: Install template

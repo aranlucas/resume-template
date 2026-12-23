@@ -12,17 +12,7 @@ const workflow = parse(
 
 const step = (name) => workflow.jobs.build.steps.find((item) => item.name === name);
 
-test("preinstalled TeX is opt-in and skips both installers", () => {
-  assert.equal(workflow.on.workflow_call.inputs["preinstalled-tex"].default, false);
-  assert.equal(step("Install TeX Live").if, "${{ !inputs.preinstalled-tex }}");
-  assert.equal(
-    step("Install bundled layout fonts").if,
-    "inputs.bundled-fonts-only && !inputs.preinstalled-tex",
-  );
-  assert.equal(step("Check TeX and Poppler").if, "inputs.preinstalled-tex || inputs.verify");
-});
-
-test("resume-only runners need no icons, but CV and verification require Font Awesome", () => {
+test("verification reports missing CV fonts and Poppler tools", () => {
   const bin = mkdtempSync(join(tmpdir(), "resume-tools-"));
   onTestFinished(() => rmSync(bin, { recursive: true, force: true }));
 
@@ -34,22 +24,18 @@ test("resume-only runners need no icons, but CV and verification require Font Aw
     mode: 0o755,
   });
 
-  const check = (template, verify) =>
+  const check = () =>
     spawnSync("/bin/bash", ["-e", "-c", step("Check TeX and Poppler").run], {
-      env: { PATH: bin, TEMPLATE: template, VERIFY: String(verify) },
+      env: { PATH: bin },
       encoding: "utf8",
     });
 
-  const resume = check("resume", false);
-  assert.equal(resume.status, 0, resume.stderr);
-
-  for (const result of [check("cv", false), check("resume", true)]) {
-    assert.equal(result.status, 1);
-    assert.match(result.stdout, /Missing TeX file: fontawesome.sty/);
-  }
+  const font = check();
+  assert.equal(font.status, 1);
+  assert.match(font.stdout, /Missing TeX file: fontawesome.sty/);
 
   rmSync(join(bin, "pdfinfo"));
-  const missing = check("resume", false);
+  const missing = check();
   assert.equal(missing.status, 1);
   assert.match(missing.stdout, /Missing tool: pdfinfo/);
 });
