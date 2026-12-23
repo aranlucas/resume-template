@@ -37,9 +37,5 @@ jobs:
           save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           require-lockfile: true
 
-      - parallel:
-          - name: Lint
-            run: pnpm lint
-
-          - name: Test
-            run: pnpm test
+      - name: Check
+        run: pnpm check

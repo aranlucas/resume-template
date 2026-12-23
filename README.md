@@ -72,7 +72,7 @@ pnpm pdf        # resume.json → resume.tex → resume.pdf
 
 From another repo, add this package as a dependency (for example
 `"resume-template": "link:../resume-template"`) and run
-`pnpm exec resume-template <resume.json> [output name] [--template cv]`. The package also exports
+`pnpm exec resume-template <resume.json> [output name] [--template cv] [--search-path <dir>]`. The package also exports
 `loadResume`, `assertJsonResume`, `createRenderer`, `renderResumeDocument`, and
 `buildPdf`. Use `renderResumeDocument(data, { template: "resume", searchPaths: [] })`
 to validate JSON Resume data and supported dates and return TeX without writing files.
@@ -112,7 +112,8 @@ buildPdf(loadResume("resume.json"), "resume", {
 
 Search paths are checked in order before the bundled templates, so sections you
 do not override use their defaults. The same option works with
-`renderResumeDocument`. The CLI uses the bundled templates.
+`renderResumeDocument`. Pass `--search-path <dir>` to the CLI to use a search
+path; without it the CLI uses the bundled templates.
 
 Partials inherit the document's data and Nunjucks context. CV partials can also
 call `section(key, fallback)` (honors `meta.titles`) and
@@ -136,15 +137,21 @@ still resolved from the output directory. Only the final `.tex`, `.pdf`, and dia
 ## Verification
 
 ```bash
-pnpm test       # Vitest renderer, custom templates, CLI and controlled compiler regressions
-pnpm test:pdf   # real TeX/PDF and ATS text checks; requires TeX Live and Poppler
+pnpm check      # lint, format check and unit tests; no TeX needed
+pnpm check:pdf  # toolchain preflight, real TeX/PDF checks and CLI e2e
 ```
 
-The real-PDF checks use synthetic data and the public placeholder sample. The `cv`
-layout additionally requires Latin Modern and the `fontawesome` LaTeX package
-(typically `lmodern` and `texlive-fonts-extra` on Debian/Ubuntu). Check your TeX
-installation before running `test:pdf`.
+`pnpm check` takes about 3 seconds and does not cover real PDF output or the CLI
+end-to-end suite. `pnpm check:pdf` first checks for `pdflatex`, `kpsewhich`,
+`pdfinfo` and `pdftotext` plus the required TeX files, naming anything missing.
 
+On Debian/Ubuntu install `texlive-latex-base texlive-latex-recommended
+texlive-latex-extra texlive-fonts-recommended texlive-fonts-extra lmodern
+poppler-utils`. On macOS install full MacTeX and `poppler` (`brew install
+poppler`); with BasicTeX also run `tlmgr install lm fontawesome`.
+
+The real-PDF checks use synthetic data and the public placeholder sample. The `cv`
+layout additionally requires Latin Modern and the `fontawesome` LaTeX package.
 CI also runs `pnpm test:e2e` with the pinned `e2e` runner's engine-less CLI target.
 It invokes the public CLI, extracts real PDF contact text, and checks that invalid
 input leaves the previous output intact. No model credentials are required.

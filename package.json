@@ -18,7 +18,9 @@
   "scripts": {
     "pdf": "node bin/resume-template.mjs resume.json",
     "test": "vitest run test/render.test.mjs test/build.test.mjs test/workflow.test.mjs",
-    "test:pdf": "vitest run test/pdf.test.mjs",
+    "test:pdf": "vitest run --config vitest.pdf.config.mjs test/pdf.test.mjs",
+    "check": "pnpm lint && pnpm format:check && pnpm test",
+    "check:pdf": "pnpm test:pdf && pnpm test:e2e",
     "lint": "oxlint . --deny-warnings",
     "lint:fix": "oxlint . --fix --deny-warnings",
     "format": "oxfmt --write",

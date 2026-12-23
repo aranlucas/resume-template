@@ -33,6 +33,14 @@ Layout changes also reach `aranlucas/resume` (resume) and `aranlucas/resume-yani
 consumer checkouts, run their `pnpm pdf` builds and inspect PDF/text output;
 the resume must still fit on one page.
 
+## Local checks
+
+`pnpm check` (about 3 seconds) runs lint, format check and unit tests. It does not
+cover real TeX/PDF output or the CLI e2e suite. `pnpm check:pdf` runs the
+toolchain preflight, which names missing tools or TeX files, then `test:pdf` and
+`test:e2e`; it needs TeX Live (including Latin Modern, charter and FontAwesome)
+and Poppler. See [README.md](README.md) for Debian/Ubuntu and macOS packages.
+
 ## Implementation choices
 
 Before adding a script, try existing tool flags, declarative config, a maintained

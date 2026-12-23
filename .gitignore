@@ -9,6 +9,9 @@
 *.bbl
 *.blg
 
+# Test artifacts
+.e2e/
+
 # macOS
 .DS_Store
 node_modules/

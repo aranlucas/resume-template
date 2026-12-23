@@ -97,8 +97,8 @@ jobs:
           tar -xJf "$archive" -C "$TEXMFHOME"
           updmap-user --enable Map=fontawesome.map
           printf 'TEXMFHOME=%s\nTEXMFCONFIG=%s\nTEXMFVAR=%s\n' "$TEXMFHOME" "$TEXMFCONFIG" "$TEXMFVAR" >> "$GITHUB_ENV"
-      - name: Check TeX and Poppler
-        if: inputs.verify
+      - name: Check TeX and Poppler for older template refs
+        if: inputs.verify && hashFiles('.resume-template/vitest.pdf.config.mjs') == ''
         run: |
           for tool in pdflatex kpsewhich pdfinfo pdftotext; do
             command -v "$tool" || { echo "::error::Missing tool: $tool"; exit 1; }
@@ -110,7 +110,11 @@ jobs:
       - name: Install template
         run: pnpm install --frozen-lockfile --prod=${{ !inputs.verify }} --dir .resume-template
       - name: Verify PDF behavior
-        if: inputs.verify
+        if: inputs.verify && hashFiles('.resume-template/vitest.pdf.config.mjs') != ''
+        working-directory: .resume-template
+        run: pnpm check:pdf
+      - name: Verify PDF behavior for older template refs
+        if: inputs.verify && hashFiles('.resume-template/vitest.pdf.config.mjs') == ''
         working-directory: .resume-template
         run: |
           pnpm test:pdf
