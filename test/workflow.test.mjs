@@ -53,7 +53,9 @@ test("PDF preflight names missing Poppler tools", () => {
 
 test("the reusable workflow verifies PDFs through the documented command", () => {
   assert.equal(step("Verify PDF behavior").run, "pnpm check:pdf");
-  assert.equal(step("Check TeX and Poppler"), undefined);
+  const legacy = step("Verify PDF behavior for older template refs");
+  assert.match(legacy.run, /pnpm test:pdf\s+pnpm test:e2e/);
+  assert.equal(legacy.if, step("Check TeX and Poppler for older template refs").if);
 });
 
 test("an unreadable PDF fails the build before artifact upload", () => {
