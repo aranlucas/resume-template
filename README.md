@@ -72,7 +72,7 @@ pnpm pdf        # resume.json → resume.tex → resume.pdf
 
 From another repo, add this package as a dependency (for example
 `"resume-template": "link:../resume-template"`) and run
-`pnpm exec resume-template <resume.json> [output name] [--template cv]`. The package also exports
+`pnpm exec resume-template <resume.json> [output name] [--template cv] [--search-path <dir>]`. The package also exports
 `loadResume`, `assertJsonResume`, `createRenderer`, `renderResumeDocument`, and
 `buildPdf`. Use `renderResumeDocument(data, { template: "resume", searchPaths: [] })`
 to validate JSON Resume data and supported dates and return TeX without writing files.
@@ -112,7 +112,8 @@ buildPdf(loadResume("resume.json"), "resume", {
 
 Search paths are checked in order before the bundled templates, so sections you
 do not override use their defaults. The same option works with
-`renderResumeDocument`. The CLI uses the bundled templates.
+`renderResumeDocument`. Pass `--search-path <dir>` to the CLI to use a search
+path; without it the CLI uses the bundled templates.
 
 Partials inherit the document's data and Nunjucks context. CV partials can also
 call `section(key, fallback)` (honors `meta.titles`) and

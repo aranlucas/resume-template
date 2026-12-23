@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { onTestFinished, test } from "vitest";
 
-import { buildPdf } from "@lib/index.mjs";
+import { buildPdf, renderResumeDocument } from "@lib/index.mjs";
 import { fixture } from "@test/fixture.mjs";
 
 // Real child process + temporary filesystem, with only the TeX executable replaced.
@@ -109,6 +109,74 @@ test("CLI usage errors retain stderr and a failing exit status", () => {
   assert.equal(result.status, 1);
   assert.equal(result.stdout, "");
   assert.match(result.stderr, /^Usage: resume-template/);
+});
+
+test("CLI --search-path matches the API renderer and keeps TeX escaping", () => {
+  const { directory, out } = harness();
+  const searchPath = join(directory, "templates");
+  const sections = join(searchPath, "resume", "sections");
+  mkdirSync(sections, { recursive: true });
+  writeFileSync(
+    join(sections, "summary.tex"),
+    "<% if basics.summary %>\\section{Profile}\n<< basics.summary | tex >>\n<% endif %>",
+  );
+  const data = fixture();
+  data.basics.summary = "Research & development 10% {x}";
+  const input = join(directory, "input.json");
+  writeFileSync(input, JSON.stringify(data));
+
+  const result = spawnSync(
+    process.execPath,
+    [resolve("bin/resume-template.mjs"), input, out, "--search-path", searchPath],
+    { encoding: "utf8", timeout: 10_000 },
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+  const tex = readFileSync(`${out}.tex`, "utf8");
+  assert.equal(tex, renderResumeDocument(data, { searchPaths: [searchPath] }));
+  assert.ok(
+    tex.includes(String.raw`\section{Profile}` + "\nResearch \\& development 10\\% \\{x\\}"),
+  );
+  assert.doesNotMatch(tex, /\\section\{Summary\}/);
+});
+
+test("CLI without --search-path uses the bundled templates", () => {
+  const { directory, out } = harness();
+  const data = fixture();
+  const input = join(directory, "input.json");
+  writeFileSync(input, JSON.stringify(data));
+
+  const result = spawnSync(process.execPath, [resolve("bin/resume-template.mjs"), input, out], {
+    encoding: "utf8",
+    timeout: 10_000,
+  });
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(`${out}.tex`, "utf8"), renderResumeDocument(data));
+});
+
+test("CLI --search-path fails visibly when a custom partial is missing", () => {
+  const { directory, out } = harness();
+  const searchPath = join(directory, "templates");
+  mkdirSync(join(searchPath, "resume"), { recursive: true });
+  writeFileSync(join(searchPath, "resume.tex"), '<% include "resume/sections/missing.tex" %>\n');
+  const input = join(directory, "input.json");
+  writeFileSync(input, JSON.stringify(fixture()));
+  writeFileSync(`${out}.tex`, "known-good TeX");
+  writeFileSync(`${out}.pdf`, "known-good PDF");
+
+  const result = spawnSync(
+    process.execPath,
+    [resolve("bin/resume-template.mjs"), input, out, "--search-path", searchPath],
+    { encoding: "utf8", timeout: 10_000 },
+  );
+
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /missing\.tex/);
+  assert.equal(readFileSync(`${out}.tex`, "utf8"), "known-good TeX");
+  assert.equal(readFileSync(`${out}.pdf`, "utf8"), "known-good PDF");
+  assert.equal(existsSync(join(directory, "invocation.json")), false);
 });
 
 test("CLI compiler failures preserve diagnostics and previous output files", () => {
