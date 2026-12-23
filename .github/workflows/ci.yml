@@ -36,9 +36,5 @@ jobs:
           cache: true
           require-lockfile: true
 
-      - parallel:
-          - name: Lint
-            run: pnpm lint
-
-          - name: Test
-            run: pnpm test
+      - name: Check
+        run: pnpm check
