@@ -97,24 +97,12 @@ jobs:
           tar -xJf "$archive" -C "$TEXMFHOME"
           updmap-user --enable Map=fontawesome.map
           printf 'TEXMFHOME=%s\nTEXMFCONFIG=%s\nTEXMFVAR=%s\n' "$TEXMFHOME" "$TEXMFCONFIG" "$TEXMFVAR" >> "$GITHUB_ENV"
-      - name: Check TeX and Poppler
-        if: inputs.verify
-        run: |
-          for tool in pdflatex kpsewhich pdfinfo pdftotext; do
-            command -v "$tool" || { echo "::error::Missing tool: $tool"; exit 1; }
-          done
-          for file in article.cls fontenc.sty geometry.sty titlesec.sty enumitem.sty hyperref.sty bookmark.sty xcolor.sty glyphtounicode.tex \
-            charter.sty bchr8a.pfb lmodern.sty lmr10.pfb fontawesome.sty FontAwesome.pfb; do
-            kpsewhich "$file" || { echo "::error::Missing TeX file: $file"; exit 1; }
-          done
       - name: Install template
         run: pnpm install --frozen-lockfile --prod=${{ !inputs.verify }} --dir .resume-template
       - name: Verify PDF behavior
         if: inputs.verify
         working-directory: .resume-template
-        run: |
-          pnpm test:pdf
-          pnpm test:e2e
+        run: pnpm check:pdf
       - name: Upload CLI regression evidence
         if: ${{ always() && inputs.verify }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
