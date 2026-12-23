@@ -141,7 +141,7 @@ pnpm check      # lint, format check and unit tests; no TeX needed
 pnpm check:pdf  # toolchain preflight, real TeX/PDF checks and CLI e2e
 ```
 
-`pnpm check` takes a few seconds and does not cover real PDF output or the CLI
+`pnpm check` takes about 3 seconds and does not cover real PDF output or the CLI
 end-to-end suite. `pnpm check:pdf` first checks for `pdflatex`, `kpsewhich`,
 `pdfinfo` and `pdftotext` plus the required TeX files, naming anything missing.
 

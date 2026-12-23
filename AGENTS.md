@@ -35,7 +35,7 @@ the resume must still fit on one page.
 
 ## Local checks
 
-`pnpm check` (a few seconds) runs lint, format check and unit tests. It does not
+`pnpm check` (about 3 seconds) runs lint, format check and unit tests. It does not
 cover real TeX/PDF output or the CLI e2e suite. `pnpm check:pdf` runs the
 toolchain preflight, which names missing tools or TeX files, then `test:pdf` and
 `test:e2e`; it needs TeX Live (including Latin Modern, charter and FontAwesome)
