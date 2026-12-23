@@ -17,7 +17,7 @@
   },
   "scripts": {
     "pdf": "node bin/resume-template.mjs resume.json",
-    "test": "vitest run test/render.test.mjs test/build.test.mjs",
+    "test": "vitest run test/render.test.mjs test/build.test.mjs test/workflow.test.mjs",
     "test:pdf": "vitest run test/pdf.test.mjs",
     "lint": "oxlint . --deny-warnings",
     "lint:fix": "oxlint . --fix --deny-warnings",
@@ -41,7 +41,8 @@
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": [

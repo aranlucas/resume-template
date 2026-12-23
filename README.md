@@ -47,6 +47,20 @@ jobs:
       template: cv # default: resume
 ```
 
+By default the workflow installs TeX Live and Poppler on `ubuntu-latest`.
+For trusted jobs on a prepared Linux runner, set `runs-on` to its label and
+`preinstalled-tex: true`. This skips all system and font installation, even
+with `bundled-fonts-only: true`. Leave that input off for preinstalled builds.
+Use only trusted inputs and revisions on persistent runners.
+
+On Debian/Ubuntu, provision `texlive-latex-base`, `texlive-latex-recommended`,
+`texlive-latex-extra`, `texlive-fonts-recommended` (Charter) and `poppler-utils`.
+The CV also needs `lmodern` and Font Awesome 4 with its pdfTeX map enabled.
+Only Font Awesome needs `texlive-fonts-extra` in the bundled layouts.
+With installation enabled, `bundled-fonts-only: true` substitutes a checksum-verified
+Font Awesome archive for that package. Set `verify: true` to test both layouts
+with synthetic and public sample inputs. This requires both sets of fonts.
+
 Dates may be `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. Day-level dates render at month precision. In the resume
 layout, completed jobs with both dates and a position ending in the word "Intern"
 are merged into "Earlier Experience". Ongoing internships stay separate with
