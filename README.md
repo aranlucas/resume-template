@@ -75,7 +75,7 @@ From another repo, add this package as a dependency (for example
 `pnpm exec resume-template <resume.json> [output name] [--template cv] [--search-path <dir>]`. The package also exports
 `loadResume`, `assertJsonResume`, `createRenderer`, `renderResumeDocument`, and
 `buildPdf`. Use `renderResumeDocument(data, { template: "resume", searchPaths: [] })`
-to validate JSON Resume data and supported dates and return TeX without writing files.
+to validate JSON Resume data, supported dates and a non-empty `basics.name`, and return TeX without writing files.
 `buildPdf(data, output, options)` uses the same validation and rendering operation.
 Use `createRenderer(searchPaths)` for custom Nunjucks/Markdown templates with the same
 filters; it remains generic and does not impose JSON Resume validation.

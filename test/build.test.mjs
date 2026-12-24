@@ -100,6 +100,27 @@ test("buildPdf validates before filesystem writes or TeX execution", () => {
   assert.ok(!readdirSync(directory).some((name) => name.startsWith(".resume-template-")));
 });
 
+test.each([["missing"], ["blank", " "]])(
+  "CLI refuses a %s name before writing output",
+  (_, name) => {
+    const { directory, out } = harness();
+    const data = fixture();
+    data.basics.name = name;
+    const input = join(directory, "input.json");
+    writeFileSync(input, JSON.stringify(data));
+
+    const result = spawnSync(
+      process.execPath,
+      [resolve("bin/resume-template.mjs"), input, out, "--template", "cv"],
+      { encoding: "utf8", timeout: 10_000 },
+    );
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /\/basics\/name must not be empty/);
+    assert.deepEqual(readdirSync(directory).toSorted(), ["bin", "input.json"]);
+  },
+);
+
 test("CLI usage errors retain stderr and a failing exit status", () => {
   const result = spawnSync(process.execPath, [resolve("bin/resume-template.mjs")], {
     encoding: "utf8",

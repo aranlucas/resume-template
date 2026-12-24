@@ -133,6 +133,35 @@ test("the CV continues across pages with synthetic history", () => {
   assert.match(result.text, /Example Company 20\b/);
 });
 
+test("the CV never leaves an entry heading on a page without its first highlight", () => {
+  const data = fixture();
+  // Mixed entry heights put the page breaks at many different offsets within an entry.
+  data.work = Array.from({ length: 90 }, (_, index) => ({
+    name: `Employer${index}End`,
+    position: "Example Engineer",
+    startDate: "2020",
+    endDate: "2021-03",
+    highlights: Array.from(
+      { length: 1 + (index % 4) },
+      (_unused, line) => `Task${index}x${line}End ${"wraps onto a second line ".repeat(6)}`,
+    ),
+  }));
+  const out = join(directory(), "headings");
+  buildPdf(data, out, { template: "cv" });
+  const { pages, text } = inspect(out);
+  assert.ok(pages > 8);
+  const pageOf = (word) => text.split("\f").findIndex((page) => page.includes(word));
+
+  const stranded = data.work
+    .filter(
+      ({ name, highlights }) =>
+        pageOf(name) === -1 || pageOf(name) !== pageOf(highlights[0].split(" ")[0]),
+    )
+    .map(({ name }) => name);
+
+  assert.deepEqual(stranded, []);
+});
+
 test("an actual TeX failure preserves the last successful output pair", () => {
   const root = directory();
   const out = join(root, "document");
