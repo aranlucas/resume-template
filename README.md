@@ -9,23 +9,16 @@ ATS-readable LaTeX and PDF, locally or through a reusable GitHub Actions workflo
   <img src="docs/images/readme-preview.png" alt="First page of the generic resume template fixture" width="600" />
 </p>
 
-[`resume.json`](resume.json) contains intentionally generic placeholder data;
-[`resume.pdf`](resume.pdf) is the checked-in result of rendering it.
-
 Two templates in [`templates/`](templates):
 
-- `resume` (default): one page, 10pt Charter. Work, projects, education, skills.
-- `cv`: multi-page, 12pt Latin Modern with contact icons. Education, work, research,
-  publications, volunteer, leadership, awards, skills, certificates, languages and
-  interests, each skipped when empty. Section titles can be renamed with `meta.titles`;
-  the comment at the top of [`cv.tex`](templates/cv.tex) lists its custom fields.
+- `resume` (default): one page. Work, projects, education, skills.
+- `cv`: multi-page, with academic and other sections, each skipped when empty. The comment at the top of [`cv.tex`](templates/cv.tex) lists its custom fields.
+
+[`resume.json`](resume.json) is placeholder data; [`resume.pdf`](resume.pdf) is the result of rendering it.
 
 ## Use it from your own repo
 
-Commit your `resume.json` and add a workflow that calls this repo's reusable
-workflow. It builds the PDF on GitHub Actions (no local TeX needed) and uploads
-`<output>.tex`/`<output>.pdf` as the `resume` artifact on every run. Download them
-from the workflow run and include any checked-in updates in a pull request.
+Commit your `resume.json` and call the reusable workflow. It uploads `<output>.tex` and `<output>.pdf` as the `resume` artifact; no local TeX is needed.
 
 ```yaml
 # .github/workflows/pdf.yml
@@ -47,49 +40,35 @@ jobs:
       template: cv # default: resume
 ```
 
-By default the workflow installs TeX Live and Poppler on `ubuntu-latest`.
-Use `runs-on` to select another Ubuntu runner with sudo access.
-For the bundled layouts, `bundled-fonts-only: true` installs a checksum-verified
-Font Awesome archive in place of `texlive-fonts-extra`. Set `verify: true` to
-test both layouts with synthetic and public sample inputs.
+Optional inputs: `runs-on` (an Ubuntu runner with sudo access), `bundled-fonts-only: true` (skips `texlive-fonts-extra`; bundled layouts only) and `verify: true` (tests both layouts with sample inputs).
 
-Dates may be `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. Day-level dates render at month precision. In the resume
-layout, completed jobs with both dates and a position ending in the word "Intern"
-are merged into "Earlier Experience". Ongoing internships stay separate with
-"Present"; missing dates are omitted and highlights may be absent or empty.
-Publications render as a one-line "Writing" row.
+Dates may be `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. In the `resume` layout, completed jobs whose position ends in "Intern" are merged into "Earlier Experience".
 
 ## Build locally
 
-Use the Node.js version in [`.node-version`](.node-version) and pnpm from
-[`package.json`](package.json). Install a TeX distribution such as
-[MacTeX](https://www.tug.org/mactex/) or [TeX Live](https://www.tug.org/texlive/) so `pdflatex` is on your `PATH`, then:
+Use the Node.js version in [`.node-version`](.node-version), pnpm from [`package.json`](package.json), and a TeX distribution with `pdflatex` on your `PATH`:
+
+- Debian/Ubuntu: `texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended texlive-fonts-extra lmodern poppler-utils`
+- macOS: full [MacTeX](https://www.tug.org/mactex/) and `brew install poppler`; with BasicTeX also run `tlmgr install lm fontawesome`
 
 ```bash
 pnpm install
 pnpm pdf        # resume.json → resume.tex → resume.pdf
+pnpm check      # lint, format check and unit tests; no TeX needed
+pnpm check:pdf  # real TeX/PDF checks and CLI e2e
 ```
 
-From another repo, add this package as a dependency (for example
-`"resume-template": "link:../resume-template"`) and run
-`pnpm exec resume-template <resume.json> [output name] [--template cv] [--search-path <dir>]`. The package also exports
-`loadResume`, `assertJsonResume`, `createRenderer`, `renderResumeDocument`, and
-`buildPdf`. Use `renderResumeDocument(data, { template: "resume", searchPaths: [] })`
-to validate JSON Resume data and supported dates and return TeX without writing files.
-`buildPdf(data, output, options)` uses the same validation and rendering operation.
-Use `createRenderer(searchPaths)` for custom Nunjucks/Markdown templates with the same
-filters; it remains generic and does not impose JSON Resume validation.
+From another repo, add this package as a dependency (for example `"resume-template": "link:../resume-template"`) and run:
+
+```bash
+pnpm exec resume-template <resume.json> [output name] [--template cv] [--search-path <dir>]
+```
+
+A failed build leaves existing `.tex`/`.pdf` outputs unchanged and writes `<output>.log` when available.
 
 ### Customize one section
 
-Each layout includes section partials from `templates/resume/sections/` or
-`templates/cv/sections/`. The main `.tex` file owns the preamble, layout macros,
-and section order. Each partial owns its heading, entries, and empty-section
-check. For example, the resume's `experience.tex` also owns internship grouping.
-
-To customize a section, copy its partial into a directory with the same relative
-path, then pass that directory as a search path. For example, put a replacement
-summary in `my-templates/resume/sections/summary.tex`:
+Copy a partial from `templates/resume/sections/` or `templates/cv/sections/` to the same relative path in your own directory, such as `my-templates/resume/sections/summary.tex`, and pass that directory with `--search-path` or `searchPaths`. Sections you do not override use the defaults.
 
 ```tex
 <% if basics.summary %>
@@ -97,8 +76,6 @@ summary in `my-templates/resume/sections/summary.tex`:
 << basics.summary | tex >>
 <% endif %>
 ```
-
-Render the built-in layout with that override:
 
 ```js
 import { resolve } from "node:path";
@@ -110,49 +87,6 @@ buildPdf(loadResume("resume.json"), "resume", {
 });
 ```
 
-Search paths are checked in order before the bundled templates, so sections you
-do not override use their defaults. The same option works with
-`renderResumeDocument`. Pass `--search-path <dir>` to the CLI to use a search
-path; without it the CLI uses the bundled templates.
+Escape values with `tex`, or `url` inside a link target, and use `include` for partials. To reorder or remove sections, copy `templates/resume.tex` or `templates/cv.tex` into the same directory and edit its includes.
 
-Partials inherit the document's data and Nunjucks context. CV partials can also
-call `section(key, fallback)` (honors `meta.titles`) and
-`entry(heading, location, subheading, dates, highlights)` (escapes its arguments
-and omits empty bullet lists). Escape values you render directly with `tex`, or
-`url` inside a link target. Use `include` for partials so these macros retain the
-parent context.
-
-For a complete layout variant, copy `templates/resume.tex` or `templates/cv.tex`
-into your search directory, keep the includes you need, and reorder or remove
-them there. You can bundle that layout and its overrides in one directory. A
-missing partial fails rendering so a misspelled section path cannot silently
-drop content.
-
-PDF builds use a temporary output directory with shell escape disabled and a two-minute
-compiler timeout. A failed build leaves existing `.tex`/`.pdf` outputs unchanged and
-copies the compiler log to `<output>.log` when available. Relative LaTeX inputs are
-still resolved from the output directory. Only the final `.tex`, `.pdf`, and diagnostic
-`.log` are retained.
-
-## Verification
-
-```bash
-pnpm check      # lint, format check and unit tests; no TeX needed
-pnpm check:pdf  # toolchain preflight, real TeX/PDF checks and CLI e2e
-```
-
-`pnpm check` takes about 3 seconds and does not cover real PDF output or the CLI
-end-to-end suite. `pnpm check:pdf` first checks for `pdflatex`, `kpsewhich`,
-`pdfinfo` and `pdftotext` plus the required TeX files, naming anything missing.
-
-On Debian/Ubuntu install `texlive-latex-base texlive-latex-recommended
-texlive-latex-extra texlive-fonts-recommended texlive-fonts-extra lmodern
-poppler-utils`. On macOS install full MacTeX and `poppler` (`brew install
-poppler`); with BasicTeX also run `tlmgr install lm fontawesome`.
-
-The real-PDF checks use synthetic data and the public placeholder sample. The `cv`
-layout additionally requires Latin Modern and the `fontawesome` LaTeX package.
-CI also runs `pnpm test:e2e` with the pinned `e2e` runner's engine-less CLI target.
-It invokes the public CLI, extracts real PDF contact text, and checks that invalid
-input leaves the previous output intact. No model credentials are required.
-See [the reliability audit](docs/reliability-audit.md) for findings and scope.
+The package also exports `assertJsonResume`, `renderResumeDocument` (validates and returns TeX without writing files) and `createRenderer` (custom templates, no JSON Resume validation).
