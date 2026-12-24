@@ -1,67 +1,60 @@
 ---
 name: verify
-description: Verify resume-template by running its CLI on sample and hostile resumes and inspecting the PDFs it writes. Use before shipping a change to bin/, lib/ or templates/; skip for docs-only or test-only changes.
+description: Verify resume-template by running its CLI on sample and hostile resumes, installing it as a package the way a consumer repo does, and inspecting the PDFs it writes. Use before shipping a change to bin/, lib/, templates/ or the package manifest; skip for docs-only or test-only changes.
 ---
 
 # Verify resume-template
 
-`pnpm check:pdf` covers the suites. This runs the CLI the way a consumer repo does and looks at the page. Write into `$OUT`: `pnpm pdf` overwrites the tracked `resume.tex` and `resume.pdf`, so run it only when a template change should update them. Run everything from the repository root in one shell.
+`pnpm check` and `pnpm check:pdf` cover the suites. This runs the CLI and the installed package, and looks at the page. Use sample data only. Rendering a real resume needs the user's go-ahead.
+
+`pnpm pdf` overwrites the tracked `resume.tex` and `resume.pdf`. Run it only when a template change should update them. Nothing below runs it.
 
 ## Launch
 
+Run everything from the repository root in one shell. There is no server and no port, and two runs can go side by side.
+
 ```sh
-OUT=$(mktemp -d)
-pnpm install --frozen-lockfile
-which pdflatex kpsewhich pdfinfo pdftotext pdftoppm
-cli() { node bin/resume-template.mjs "$@"; echo "exit $?"; }
+RUN=$(mktemp -d) && EVIDENCE=${VERIFY_EVIDENCE:-$(mktemp -d)} && REPO=$PWD && echo "evidence: $EVIDENCE"
+export TEXMFHOME="$RUN/texmf" TEXMFVAR="$RUN/texmf-var" TEXMFCONFIG="$RUN/texmf-config"
+snap() { { git -C "$REPO" status --porcelain; git -C "$REPO" diff --binary; } | shasum; }
+cli() { { echo "\$ resume-template $*"; node "$REPO/bin/resume-template.mjs" "$@"; echo "exit $?"; } 2>&1 | tee -a "$EVIDENCE/cli.txt"; }
+pnpm install --frozen-lockfile < /dev/null && BEFORE=$(snap) && echo ready
 ```
 
-All five tools must be found. If one is missing, the README lists the packages; without TeX only step 3 can run, so say so in the report.
+Ready when it prints `ready`. The three `TEXMF` folders keep TeX from reading or writing personal files in the home folder.
+
+## Doctor
+
+Read-only. Expect the commit you mean to test, a Node major equal to `.node-version`, and `doctor ok`. A missing tool prints `STOP`; the README lists the packages.
+
+```sh
+git log -1 --format='%h %s'; git status --short; echo "node $(node -v), wants $(cat .node-version)"
+(for t in pdflatex kpsewhich pdfinfo pdftotext pdftoppm jq; do command -v $t > /dev/null || { echo "STOP: $t is missing"; exit 1; }; done
+ for f in article.cls lmodern.sty fontawesome.sty; do kpsewhich $f > /dev/null || { echo "STOP: TeX file $f is missing"; exit 1; }; done
+ echo 'doctor ok')
+```
 
 ## Drive
 
-1. Both layouts from the sample. Expect `exit 0` twice, `Pages: 1` for the resume, readable contact text, and no output from the `grep`.
+Run both, in this order. [features/README.md](features/README.md) holds the baseline and proof rules.
 
-   ```sh
-   cli resume.json "$OUT/Jane Doe"; cli resume.json $OUT/cv --template cv
-   pdfinfo "$OUT/Jane Doe.pdf" | grep Pages; pdftotext "$OUT/Jane Doe.pdf" - | head -5
-   grep -E 'Overfull|Underfull|Warning|Error' $OUT/*.log
-   pdftoppm -png -r 90 "$OUT/Jane Doe.pdf" $OUT/resume; pdftoppm -png -r 90 $OUT/cv.pdf $OUT/cv
-   ```
+- [features/pdf-build.md](features/pdf-build.md): both layouts, hostile text, and failures that keep the last good files.
+- [features/consumer-package.md](features/consumer-package.md): the packed package in another project, with a section override.
 
-   Poppler prints harmless ligature warnings for the CV icons. Open the PNGs. Look for overlap, clipping, missing glyphs and a cramped footer.
+For a layout change, also build the longest resume that should still fit on one page.
 
-2. Hostile text. Every TeX special character must come out as typed, no command may run, and an empty section must vanish with its heading. Expect the literal company name, `exit 0`, and `0` headings.
+## Evidence
 
-   ```sh
-   jq '.work[0].name = "A&B 100% $5 #1 {x} ~^ \\input{/etc/passwd}" | .projects = []' resume.json > $OUT/hostile.json
-   cli $OUT/hostile.json; pdftotext $OUT/hostile.pdf - | grep 'A&B'
-   pdftotext $OUT/hostile.pdf - | grep -c '^Projects$'
-   ```
+`$EVIDENCE/cli.txt` holds every command, message and exit code. The PDFs, TeX, logs and page images are beside it. Open every page image.
 
-3. Failures keep the last good output. Expect `exit 1` each time with a message that names the problem, then `unchanged`.
+## Clean up
 
-   ```sh
-   before=$(cat "$OUT/Jane Doe.pdf" "$OUT/Jane Doe.tex" | shasum)
-   jq '.work[0].startDate = "2026-09-32"' resume.json > $OUT/bad-date.json; cli $OUT/bad-date.json "$OUT/Jane Doe"
-   echo '{bad' > $OUT/broken.json; cli $OUT/broken.json "$OUT/Jane Doe"
-   cli resume.json "$OUT/Jane Doe" --template nope
-   cli
-   [ "$before" = "$(cat "$OUT/Jane Doe.pdf" "$OUT/Jane Doe.tex" | shasum)" ] && echo unchanged
-   ```
-
-4. A consumer's section override. Expect `Profile` in place of the built-in summary, with the other sections intact.
-
-   ```sh
-   mkdir -p $OUT/mine/resume/sections
-   printf '%s\n' '<% if basics.summary %>' '\section{Profile}' '<< basics.summary | tex >>' '<% endif %>' > $OUT/mine/resume/sections/summary.tex
-   cli resume.json $OUT/custom --search-path $OUT/mine
-   pdftotext $OUT/custom.pdf - | grep -E '^(Profile|Experience|Education)$'
-   git status --short
-   ```
-
-`git status` must show only your own change. For a layout change, repeat step 1 with the longest resume the change should still fit on one page. Rendering the real resumes in the consumer repos needs the user's go-ahead.
+```sh
+[ "$BEFORE" = "$(snap)" ] && echo 'checkout unchanged'
+rm -rf "${RUN:?}"; unset TEXMFHOME TEXMFVAR TEXMFCONFIG
+ls "$EVIDENCE"; echo "evidence kept: $EVIDENCE"
+```
 
 ## Report
 
-Give each command, its exit code, the page counts and the PNG paths in `$OUT`. If a build failed, quote the error lines from `<output>.log`.
+Give each command, its exit code, the page counts and the image paths. If a build failed, quote the error lines from `<output>.log`. Say that the reusable GitHub workflow and the real resumes were not run.
