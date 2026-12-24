@@ -37,8 +37,8 @@
 \usepackage{fontawesome}
 
 \renewcommand{\labelitemi}{$\bullet$}
-% Adjust space between bullet points
-\setlist[itemize]{topsep=2pt, leftmargin=1.5em, labelsep=5pt, noitemsep}
+% Adjust space between bullet points; beginpenalty keeps an entry heading with its first bullet
+\setlist[itemize]{topsep=2pt, leftmargin=1.5em, labelsep=5pt, noitemsep, beginpenalty=10000}
 \setlist[description]{leftmargin=0pt, labelwidth=0pt, labelsep=0pt}
 % Add resume color
 \definecolor{maincolor}{rgb}{0.0, 0.2, 0.4}
