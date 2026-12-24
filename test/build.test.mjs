@@ -132,6 +132,28 @@ test("CLI usage errors retain stderr and a failing exit status", () => {
   assert.match(result.stderr, /^Usage: resume-template/);
 });
 
+test.each([
+  ["an unknown flag", "--bogus", "Unknown option '--bogus'"],
+  ["a flag without its value", "--template", "'--template <value>' argument missing"],
+])("CLI reports %s with the usage line and writes nothing", (_, flag, problem) => {
+  const { directory, out } = harness();
+  const input = join(directory, "input.json");
+  writeFileSync(input, JSON.stringify(fixture()));
+
+  const result = spawnSync(
+    process.execPath,
+    [resolve("bin/resume-template.mjs"), input, out, flag],
+    { encoding: "utf8", timeout: 10_000 },
+  );
+
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.ok(result.stderr.includes(problem), result.stderr);
+  assert.match(result.stderr, /^Usage: resume-template/m);
+  assert.doesNotMatch(result.stderr, /^\s+at |node:internal/m);
+  assert.deepEqual(readdirSync(directory).toSorted(), ["bin", "input.json"]);
+});
+
 test("CLI --search-path matches the API renderer and keeps TeX escaping", () => {
   const { directory, out } = harness();
   const searchPath = join(directory, "templates");
