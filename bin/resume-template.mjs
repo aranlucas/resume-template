@@ -9,21 +9,32 @@ import { resolve } from "node:path";
 
 import { buildPdf, loadResume } from "../lib/index.mjs";
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    template: { type: "string", default: "resume" },
-    "search-path": { type: "string" },
-  },
-});
+const usage =
+  "Usage: resume-template <resume.json> [output name] [--template resume|cv] [--search-path <dir>]";
+
+function readArguments() {
+  try {
+    return parseArgs({
+      allowPositionals: true,
+      options: {
+        template: { type: "string", default: "resume" },
+        "search-path": { type: "string" },
+      },
+    });
+  } catch (error) {
+    // oxlint-disable-next-line no-console -- The CLI must report usage errors on stderr.
+    console.error(`${error.message}\n${usage}`);
+    process.exit(1);
+  }
+}
+
+const { values, positionals } = readArguments();
 
 const [input, output = input?.replace(/\.json$/, "")] = positionals;
 
 if (!input) {
   // oxlint-disable-next-line no-console -- The CLI must report usage errors on stderr.
-  console.error(
-    "Usage: resume-template <resume.json> [output name] [--template resume|cv] [--search-path <dir>]",
-  );
+  console.error(usage);
   process.exit(1);
 }
 
