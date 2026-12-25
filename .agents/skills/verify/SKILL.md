@@ -14,7 +14,7 @@ description: Verify resume-template by running its CLI on sample and hostile res
 Run everything from the repository root in one shell. There is no server and no port, and two runs can go side by side.
 
 ```sh
-RUN=$(mktemp -d) && EVIDENCE=${VERIFY_EVIDENCE:-$(mktemp -d)} && REPO=$PWD && echo "evidence: $EVIDENCE"
+RUN=$(mktemp -d) && : > "$RUN/.verify-run" && EVIDENCE=${VERIFY_EVIDENCE:-$(mktemp -d)} && REPO=$PWD && echo "evidence: $EVIDENCE"
 export TEXMFHOME="$RUN/texmf" TEXMFVAR="$RUN/texmf-var" TEXMFCONFIG="$RUN/texmf-config"
 snap() { { git -C "$REPO" status --porcelain; git -C "$REPO" diff --binary; } | shasum; }
 cli() { { echo "\$ resume-template $*"; node "$REPO/bin/resume-template.mjs" "$@"; echo "exit $?"; } 2>&1 | tee -a "$EVIDENCE/cli.txt"; }
@@ -51,7 +51,7 @@ For a layout change, also build the longest resume that should still fit on one 
 
 ```sh
 [ "$BEFORE" = "$(snap)" ] && echo 'checkout unchanged'
-rm -rf "${RUN:?}"; unset TEXMFHOME TEXMFVAR TEXMFCONFIG
+[ -f "${RUN:?}/.verify-run" ] && rm -rf "$RUN"; unset TEXMFHOME TEXMFVAR TEXMFCONFIG
 ls "$EVIDENCE"; echo "evidence kept: $EVIDENCE"
 ```
 
