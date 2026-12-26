@@ -187,6 +187,28 @@ test("CLI --search-path matches the API renderer and keeps TeX escaping", () => 
   assert.doesNotMatch(tex, /\\section\{Summary\}/);
 });
 
+test("CLI follows symlinks before resolving .. in --search-path", () => {
+  const { directory, out } = harness();
+  const sections = join(directory, "real", "overrides", "resume", "sections");
+  mkdirSync(sections, { recursive: true });
+  mkdirSync(join(directory, "real", "nested"));
+  symlinkSync("real/nested", join(directory, "bridge"), "dir");
+  writeFileSync(join(sections, "summary.tex"), "\\section{Profile}\n");
+  writeFileSync(join(directory, "input.json"), JSON.stringify(fixture()));
+
+  const result = spawnSync(
+    process.execPath,
+    [resolve("bin/resume-template.mjs"), "input.json", out, "--search-path", "bridge/../overrides"],
+    { cwd: directory, encoding: "utf8", timeout: 10_000 },
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+  const tex = readFileSync(out + ".tex", "utf8");
+  assert.match(tex, /\\section\{Profile\}/);
+  assert.match(tex, /\\section\{Experience\}/);
+  assert.doesNotMatch(tex, /\\section\{Summary\}/);
+});
+
 test("CLI without --search-path uses the bundled templates", () => {
   const { directory, out } = harness();
   const data = fixture();
