@@ -4,6 +4,7 @@
 //   resume.json → <output>.tex → <output>.pdf; output defaults to the JSON's name.
 //   --search-path adds a custom template directory before the bundled templates.
 
+import { statSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { resolve } from "node:path";
 
@@ -14,13 +15,30 @@ const usage =
 
 function readArguments() {
   try {
-    return parseArgs({
+    const args = parseArgs({
       allowPositionals: true,
       options: {
         template: { type: "string", default: "resume" },
         "search-path": { type: "string" },
       },
     });
+
+    if (args.positionals.length > 2) {
+      throw new Error(
+        `Unexpected argument "${args.positionals[2]}". Quote output names containing spaces.`,
+      );
+    }
+
+    const searchPath = args.values["search-path"];
+
+    if (
+      searchPath !== undefined &&
+      !statSync(searchPath, { throwIfNoEntry: false })?.isDirectory()
+    ) {
+      throw new Error(`--search-path must be an existing directory, received "${searchPath}"`);
+    }
+
+    return args;
   } catch (error) {
     // oxlint-disable-next-line no-console -- The CLI must report usage errors on stderr.
     console.error(`${error.message}\n${usage}`);
