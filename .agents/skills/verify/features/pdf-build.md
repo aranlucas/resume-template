@@ -53,6 +53,16 @@ Preconditions: the shell and baseline from [README.md](README.md).
    [ "$GOOD" = "$(good)" ] && echo 'good files kept'; ls -A "$EVIDENCE" | grep resume-template- || echo 'no leftovers'
    ```
 
+5. Try a missing template directory and a split output name. Expect `exit 1` twice, with the missing path and the extra word `Doe` in the respective diagnostics. The final listing must be empty, including hidden files. Step 1 shows the quoted name working.
+
+   ```sh
+   mkdir "${RUN:?}/rejected" && {
+     cli resume.json "$RUN/rejected/custom" --search-path "$RUN/missing"
+     cli resume.json "$RUN/rejected/Jane" Doe
+     ls -A "$RUN/rejected"
+   }
+   ```
+
 ## Gotchas
 
 - Quote an output name that has a space.
