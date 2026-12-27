@@ -5,17 +5,6 @@
     "./node_modules/@aranlucas/oxforge/configs/vitest.json"
   ],
   "ignorePatterns": [
-    ".agent/**",
-    ".agents/**",
-    ".claude/**",
-    ".codex/**",
-    ".continue/**",
-    ".cursor/**",
-    ".gemini/**",
-    ".opencode/**",
-    ".pi/**",
-    ".roo/**",
-    ".windsurf/**",
     "**/node_modules/**",
     "**/dist/**",
     "**/build/**",

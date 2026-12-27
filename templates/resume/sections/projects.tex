@@ -5,7 +5,9 @@
 <% for project in projects %>
   \item
         \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}r@{}}
-          \href{<< project.url | url >>}{\textbf{<< project.name | tex >>}} & \textit{\small << project.type | tex >>} \\
+<% if project.url %>
+          \href{<< project.url | url >>}{\textbf{<< project.name | tex >>}}<% else %>
+          \textbf{<< project.name | tex >>}<% endif %> & \textit{\small << project.type | tex >>} \\
         \end{tabular*}
 <% if project.highlights and project.highlights | length %>
         \begin{itemize}

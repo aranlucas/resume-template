@@ -3,8 +3,6 @@
 // tooling cannot check them; this module names every missing tool or file
 // before the PDF tests run.
 import { spawnSync } from "node:child_process";
-import { accessSync, constants, statSync } from "node:fs";
-import { delimiter, join } from "node:path";
 
 const REQUIRED_TOOLS = ["pdflatex", "kpsewhich", "pdfinfo", "pdftotext"];
 
@@ -26,26 +24,11 @@ const REQUIRED_TEX_FILES = [
   "FontAwesome.pfb",
 ];
 
-function isExecutable(file) {
-  try {
-    accessSync(file, constants.X_OK);
-
-    return statSync(file).isFile();
-  } catch {
-    return false;
-  }
-}
-
-function hasTool(tool, path) {
-  return path
-    .split(delimiter)
-    .filter(Boolean)
-    .some((directory) => isExecutable(join(directory, tool)));
-}
-
 export function assertPdfToolchain(env = process.env) {
-  const path = env.PATH ?? "";
-  const missingTools = REQUIRED_TOOLS.filter((tool) => !hasTool(tool, path));
+  const missingTools = REQUIRED_TOOLS.filter(
+    (tool) => spawnSync(tool, ["-v"], { env, timeout: 10_000 }).error,
+  );
+
   const missing = missingTools.map((tool) => `Missing tool: ${tool}`);
 
   if (!missingTools.includes("kpsewhich")) {

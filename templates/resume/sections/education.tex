@@ -4,7 +4,7 @@
 \begin{description}
 <% for school in education %>
   \item
-        \resumeEntry{<< school.institution | tex >>}{<< school.location | tex >>}{<< [school.studyType, school.area, school.score] | select | join(", ") | tex >>}{<< school.endDate | date | tex >>}
+        \resumeEntry{<< school.institution | tex >>}{<< school.location | tex >>}{<< [school.studyType, school.area, school.score] | select | join(", ") | tex >>}{<< ((school.endDate | date) if school.endDate else (school | dates)) | tex >>}
 <% endfor %>
 \end{description}
 
