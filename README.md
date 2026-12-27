@@ -5,6 +5,8 @@
 `resume-template` renders [JSON Resume](https://jsonresume.org/schema) data into
 ATS-readable LaTeX and PDF, locally or through a reusable GitHub Actions workflow.
 
+[Build a sample locally](#build-locally) · [Use the GitHub workflow](#use-it-from-your-own-repo) · [Customize one section](#customize-one-section)
+
 <p align="center">
   <img src="docs/images/readme-preview.png" alt="First page of the generic resume template fixture" width="600" />
 </p>
