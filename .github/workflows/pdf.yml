@@ -9,7 +9,7 @@ on:
       - reopened
       - ready_for_review
     paths:
-      [
+      &pdf-paths [
         resume.json,
         resume.tex,
         resume.pdf,
@@ -29,25 +29,7 @@ on:
       ]
   push:
     branches: [main]
-    paths:
-      [
-        resume.json,
-        resume.tex,
-        resume.pdf,
-        .node-version,
-        pnpm-workspace.yaml,
-        templates/**,
-        lib/**,
-        bin/**,
-        test/**,
-        package.json,
-        vitest.config.mjs,
-        vitest.pdf.config.mjs,
-        jsconfig.json,
-        pnpm-lock.yaml,
-        .oxlintrc.json,
-        .github/workflows/*.yml,
-      ]
+    paths: *pdf-paths
   workflow_dispatch:
 permissions:
   contents: read
@@ -56,19 +38,14 @@ concurrency:
   cancel-in-progress: true
 jobs:
   pdf:
-    if: ${{ (!github.event.pull_request.draft) && github.event.pull_request.draft !=
-      true }}
+    if: ${{ github.event.pull_request.draft != true }}
     uses: ./.github/workflows/build-resume.yml
-    permissions:
-      contents: read
     with:
       verify: true
       bundled-fonts-only: true
       template-ref: ${{ github.sha }}
   cv:
     uses: ./.github/workflows/build-resume.yml
-    permissions:
-      contents: read
     with:
       artifact-name: cv
       template: cv

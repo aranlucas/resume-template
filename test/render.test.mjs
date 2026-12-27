@@ -157,12 +157,20 @@ test("completed internships merge without assuming nonempty highlights", () => {
     position: "Engineering Intern",
     startDate: "2021",
     endDate: "2022",
-    highlights: ["", " ", "Built tools.", "", "Reviewed changes."],
+    highlights: [
+      "",
+      " ",
+      "Built tools.",
+      "",
+      "Reviewed changes.",
+      "AWS migration.",
+      "Jane Doe mentoring.",
+    ],
   });
   const tex = renderResumeDocument(data);
   assert.match(tex, /\\resumeEntry\{Earlier Experience\}/);
   assert.match(tex, /\{2021 -- 2025\}/);
-  assert.match(tex, /\\item Built tools; reviewed changes\./);
+  assert.match(tex, /\\item Built tools; Reviewed changes; AWS migration; Jane Doe mentoring\./);
   assert.equal((tex.match(/Current Company/g) ?? []).length, 1);
 });
 
@@ -213,3 +221,34 @@ for (const template of ["resume", "cv"]) {
     assert.ok(tex.includes(String.raw`jane\}doe@example.com`));
   });
 }
+
+test("CV skips a map marker when a location has no printable fields", () => {
+  const data = fixture();
+  data.basics.location = { countryCode: "US" };
+  const tex = renderResumeDocument(data, { template: "cv" });
+
+  assert.doesNotMatch(tex, /\\faMapMarker/);
+  data.basics.location.city = "Example City";
+  assert.match(renderResumeDocument(data, { template: "cv" }), /\\faMapMarker\\space Example City/);
+});
+
+test("resume dates an ongoing degree without changing the graduation date of a completed one", () => {
+  const data = fixture();
+  data.education.push({ institution: "Example College", startDate: "2024-09" });
+  const tex = renderResumeDocument(data);
+
+  assert.match(tex, /\\resumeEntry\{Example College\}.*\{Sep 2024 -- Present\}/);
+  assert.match(tex, /\\resumeEntry\{Example University\}.*\{2025\}/);
+});
+
+test("unlinked projects and publications still show their names without an empty PDF link", () => {
+  const data = fixture();
+  data.projects.push({ name: "Tools & Docs" });
+  data.publications = [{ name: "Paper & Notes" }];
+  const tex = renderResumeDocument(data);
+
+  assert.match(tex, /\\textbf\{Tools \\& Docs\}/);
+  assert.match(tex, /Paper \\& Notes/);
+  assert.doesNotMatch(tex, /\\href\{\}/);
+  assert.match(tex, /\\href\{https:\/\/example\.com\/project\}/);
+});

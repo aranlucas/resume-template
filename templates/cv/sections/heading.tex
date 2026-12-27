@@ -17,7 +17,7 @@
 <% if basics.url %>
   << separator() >>\href{<< basics.url | url >>}{<< basics.url | displayUrl | tex(wrap=true) >>}
 <% endif %>
-<% if basics.location %>
+<% if basics.location.city or basics.location.region %>
   << separator() >>\faMapMarker\space << [basics.location.city, basics.location.region] | select | join(", ") | tex >>
 <% endif %>
 \end{center}

@@ -18,6 +18,13 @@ import { onTestFinished, test } from "vitest";
 import { buildPdf, renderResumeDocument } from "@lib/index.mjs";
 import { fixture } from "@test/fixture.mjs";
 
+function cli(...args) {
+  return spawnSync(process.execPath, [resolve("bin/resume-template.mjs"), ...args], {
+    encoding: "utf8",
+    timeout: 10_000,
+  });
+}
+
 // Real child process + temporary filesystem, with only the TeX executable replaced.
 function harness(mode = "success") {
   const directory = mkdtempSync(join(tmpdir(), "resume-build-test-"));
@@ -109,11 +116,7 @@ test.each([["missing"], ["blank", " "]])(
     const input = join(directory, "input.json");
     writeFileSync(input, JSON.stringify(data));
 
-    const result = spawnSync(
-      process.execPath,
-      [resolve("bin/resume-template.mjs"), input, out, "--template", "cv"],
-      { encoding: "utf8", timeout: 10_000 },
-    );
+    const result = cli(input, out, "--template", "cv");
 
     assert.equal(result.status, 1);
     assert.match(result.stderr, /\/basics\/name must not be empty/);
@@ -122,10 +125,7 @@ test.each([["missing"], ["blank", " "]])(
 );
 
 test("CLI usage errors retain stderr and a failing exit status", () => {
-  const result = spawnSync(process.execPath, [resolve("bin/resume-template.mjs")], {
-    encoding: "utf8",
-    timeout: 10_000,
-  });
+  const result = cli();
 
   assert.equal(result.status, 1);
   assert.equal(result.stdout, "");
@@ -172,11 +172,7 @@ test("CLI --search-path matches the API renderer and keeps TeX escaping", () => 
   const input = join(directory, "input.json");
   writeFileSync(input, JSON.stringify(data));
 
-  const result = spawnSync(
-    process.execPath,
-    [resolve("bin/resume-template.mjs"), input, out, "--search-path", searchPath],
-    { encoding: "utf8", timeout: 10_000 },
-  );
+  const result = cli(input, out, "--search-path", searchPath);
 
   assert.equal(result.status, 0, result.stderr);
   const tex = readFileSync(`${out}.tex`, "utf8");
@@ -215,10 +211,7 @@ test("CLI without --search-path uses the bundled templates", () => {
   const input = join(directory, "input.json");
   writeFileSync(input, JSON.stringify(data));
 
-  const result = spawnSync(process.execPath, [resolve("bin/resume-template.mjs"), input, out], {
-    encoding: "utf8",
-    timeout: 10_000,
-  });
+  const result = cli(input, out);
 
   assert.equal(result.status, 0, result.stderr);
   assert.equal(readFileSync(`${out}.tex`, "utf8"), renderResumeDocument(data));
@@ -234,11 +227,7 @@ test("CLI --search-path fails visibly when a custom partial is missing", () => {
   writeFileSync(`${out}.tex`, "known-good TeX");
   writeFileSync(`${out}.pdf`, "known-good PDF");
 
-  const result = spawnSync(
-    process.execPath,
-    [resolve("bin/resume-template.mjs"), input, out, "--search-path", searchPath],
-    { encoding: "utf8", timeout: 10_000 },
-  );
+  const result = cli(input, out, "--search-path", searchPath);
 
   assert.equal(result.status, 1);
   assert.equal(result.stdout, "");
@@ -255,10 +244,7 @@ test("CLI compiler failures preserve diagnostics and previous output files", () 
   writeFileSync(`${out}.tex`, "known-good TeX");
   writeFileSync(`${out}.pdf`, "known-good PDF");
 
-  const result = spawnSync(process.execPath, [resolve("bin/resume-template.mjs"), input, out], {
-    encoding: "utf8",
-    timeout: 10_000,
-  });
+  const result = cli(input, out);
 
   assert.equal(result.status, 1);
   assert.equal(result.stdout, "");
