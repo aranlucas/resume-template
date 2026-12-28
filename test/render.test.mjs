@@ -81,6 +81,14 @@ for (const template of ["resume", "cv"]) {
     assert.match(tex, /\\item \\textbf\{Tools:\} JavaScript\n/);
   });
 
+  test(`${template}: leading brackets stay in the highlight instead of replacing the bullet`, () => {
+    const data = fixture();
+    data.work[0].highlights = ["[R&D] Built tools.", "[Unclosed"];
+    const tex = renderResumeDocument(data, { template });
+    assert.ok(tex.includes(String.raw`\item {[}R\&D{]} Built tools.`));
+    assert.ok(tex.includes(String.raw`\item {[}Unclosed`));
+  });
+
   test(`${template}: typed dashes and angle brackets stay literal instead of forming ligatures`, () => {
     const data = fixture();
     data.basics.summary = "Added --dry-run, --- rules and <<stream>> >> output.";
