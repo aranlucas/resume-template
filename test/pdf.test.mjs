@@ -82,12 +82,14 @@ for (const template of ["resume", "cv"]) {
 
   test(`${template}: optional highlights and escaped text survive actual PDF extraction`, () => {
     const data = fixture();
+    data.work[0].highlights = ["[R&D] Built tools."];
     data.basics.summary = String.raw`path\name {value} & 10% $ # _ ~ ^ — – “quoted”`;
     const out = join(directory(), template);
     buildPdf(data, out, { template });
     const result = inspect(out);
     assert.equal(result.pages, 1);
     assert.ok(result.text.includes(data.basics.summary));
+    assert.ok(result.text.includes(data.work[0].highlights[0]));
     assert.match(result.text, /Sep 2026 – Present/);
     assert.match(result.text, /example@example\.com/);
     assert.doesNotMatch(result.text, /undefined|textbackslash|B\.S\., Engineering,/);
