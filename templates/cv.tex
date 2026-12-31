@@ -11,7 +11,7 @@
 <% macro entry(heading, location, subheading, dates, highlights) %>
   \item
         \resumeEntry{<< heading | tex >>}{<< (location or "") | tex >>}{<< (subheading or "") | tex >>}{<< dates | tex >>}
-<% if highlights and highlights | length %>
+<% if highlights | length %>
         \begin{itemize}
 <% for highlight in highlights %>
           \item << highlight | tex >>

@@ -1,11 +1,11 @@
-<% if work and work | length %>
+<% if work | length %>
 %-----------EXPERIENCE-----------------
 \section{Experience}
 \begin{description}
 <% for job in work | reject("completedInternship") %>
   \item
         \resumeEntry{<< job.name | tex >>}{<< job.location | tex >>}{<< job.position | tex >>}{<< job | dates | tex >>}
-<% if job.highlights and job.highlights | length %>
+<% if job.highlights | length %>
         \begin{itemize}
 <% for highlight in job.highlights %>
           \item << highlight | tex >>
