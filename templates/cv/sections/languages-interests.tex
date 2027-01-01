@@ -10,7 +10,7 @@
 <% if interests | length %>
 \begin{itemize}
 <% for interest in interests %>
-  \item << interest.name | tex >><% if interest.keywords %>: << interest.keywords | join(", ") | tex >><% endif %>
+  \item << interest.name | tex >><% if interest.keywords | length %>: << interest.keywords | join(", ") | tex >><% endif %>
 
 <% endfor %>
 \end{itemize}

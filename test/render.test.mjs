@@ -260,3 +260,55 @@ test("unlinked projects and publications still show their names without an empty
   assert.doesNotMatch(tex, /\\href\{\}/);
   assert.match(tex, /\\href\{https:\/\/example\.com\/project\}/);
 });
+
+test("CV awards, publications and interests leave no empty punctuation for missing fields", () => {
+  const data = fixture();
+  data.awards = [
+    { title: "Title Only" },
+    { title: "Dated", date: "2020" },
+    { title: "Full", awarder: "Example Society", date: "2021", endDate: "2022" },
+  ];
+  data.publications = [
+    { name: "Name Only" },
+    { name: "Full Paper", publisher: "Example Journal", releaseDate: "2023", volume: "4(2)" },
+  ];
+  data.interests = [
+    { name: "Reading", keywords: [] },
+    { name: "Music", keywords: ["Piano"] },
+  ];
+  const tex = renderResumeDocument(data, { template: "cv" });
+
+  assert.match(tex, /\\item \\textbf\{Title Only\}\n/);
+  assert.match(tex, /\\item \\textbf\{Dated\} \$\|\$ 2020\n/);
+  assert.match(tex, /\\item \\textbf\{Full\} \$\|\$ Example Society \$\|\$ 2021--2022\n/);
+  assert.match(tex, /\\hangindent=1\.5em Name Only\.\n/);
+  assert.match(tex, /\(2023\)\. Full Paper\. \\textit\{Example Journal\}, 4\(2\)\.\n/);
+  assert.match(tex, /\\item Reading\n/);
+  assert.match(tex, /\\item Music: Piano\n/);
+});
+
+test("CV bolds only the owner in an author list, not coauthors whose names contain it", () => {
+  const data = fixture();
+  data.publications = [
+    { name: "Paper", author: "Li J", authors: ["Li J", "Li JA", "Li J-K", "Ali J", "Li J*"] },
+  ];
+  const tex = renderResumeDocument(data, { template: "cv" });
+
+  assert.ok(
+    tex.includes(String.raw`\textbf{Li J}, Li JA, Li J-K, Ali J, \textbf{Li J}*`),
+    tex.match(/.*hangindent.*/)[0],
+  );
+});
+
+for (const template of ["resume", "cv"]) {
+  test(`${template}: the PDF title is only the name when there is no label`, () => {
+    const data = fixture();
+    assert.ok(
+      renderResumeDocument(data, { template }).includes(
+        "pdftitle={Example Person - Example Engineer}",
+      ),
+    );
+    delete data.basics.label;
+    assert.ok(renderResumeDocument(data, { template }).includes("pdftitle={Example Person}"));
+  });
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { onTestFinished, test } from "vitest";
@@ -80,6 +80,48 @@ for (const template of ["resume", "cv"]) {
     assert.ok(text.includes(data.basics.summary));
   });
 
+  test(`${template}: long entry headers wrap without clipping text or dates`, () => {
+    const data = fixture();
+
+    const schools = "Example University College of Engineering and Applied Sciences "
+      .repeat(3)
+      .trim();
+
+    const places = "Example City, WA / Sample Town, TX / ".repeat(5).trim();
+    data.work = ["One", "Two", "Three", "Four", "Five"].map((name, index) => ({
+      name: `Example Company ${name}`,
+      position: "Software Engineering Intern",
+      location: `Example City ${name}, WA`,
+      startDate: `${2018 + index}-06`,
+      endDate: `${2018 + index}-09`,
+    }));
+    data.education = [
+      {
+        institution: schools,
+        location: places,
+        area: "Electrical Engineering and Computer Science with a minor in Applied Mathematics",
+        score: "GPA 3.9/4.0, magna cum laude, with departmental honors",
+        endDate: "2017",
+      },
+    ];
+
+    const out = join(directory(), template);
+    buildPdf(data, out, { template });
+    const words = inspect(out).text.replaceAll(/\s+/g, " ");
+
+    for (const expected of [
+      data.work.at(-1).name,
+      template === "cv" ? "Jun 2022 – Sep 2022" : "2018 – 2022",
+      data.work.at(-1).location,
+      schools,
+      places,
+      data.education[0].score,
+      "2017",
+    ]) {
+      assert.ok(words.includes(expected), `Missing "${expected}" in\n${words}`);
+    }
+  });
+
   test(`${template}: optional highlights and escaped text survive actual PDF extraction`, () => {
     const data = fixture();
     data.work[0].highlights = ["[R&D] Built tools."];
@@ -95,6 +137,31 @@ for (const template of ["resume", "cv"]) {
     assert.doesNotMatch(result.text, /undefined|textbackslash|B\.S\., Engineering,/);
   });
 }
+
+test.each([
+  ["a tilde in the folder", "com~apple~CloudDocs", "Jane Doe"],
+  ["TeX characters in the output name", "plain", '100% "C#" A&B_$1'],
+])("PDF builds work with %s", (_, folder, name) => {
+  const root = join(directory(), folder);
+  mkdirSync(root);
+  const out = join(root, name);
+  buildPdf(fixture(), out);
+  assert.equal(inspect(out).pages, 1);
+  assert.deepEqual(
+    readdirSync(root).toSorted(),
+    [".log", ".pdf", ".tex"].map((extension) => name + extension),
+  );
+});
+
+test("the CV wraps long publication URLs without changing the link target", () => {
+  const data = fixture();
+  const url = `https://example.org/publication/${"Long_Title_With_Underscores_".repeat(8)}`;
+  data.publications = [{ name: "Example Paper", releaseDate: "2024", url }];
+  const out = join(directory(), "publication");
+  buildPdf(data, out, { template: "cv" });
+  assert.ok(inspect(out).text.replaceAll(/\s/g, "").includes(url.slice("https://".length)));
+  assert.ok(linkTargets(out).includes(url));
+});
 
 test("a long decomposed Unicode name and contact links survive a one-page resume build", () => {
   const data = fixture();
