@@ -2,9 +2,9 @@
 %-----------PUBLICATIONS-----------------
 << section("publications", "Publications") >>
 <% for pub in publications %>
-\noindent\hangindent=1.5em <% if pub.authors %><< pub.authors | join(", ") | tex | bold(pub.author) >> <% endif %>(<< pub.releaseDate | date | tex >>). << pub.name | tex >>. \textit{<< pub.publisher | tex >>}<% if pub.volume %>, << pub.volume | tex >><% endif %>.<% if pub.url %> \href{<< pub.url | url >>}{<< pub.url | displayUrl | tex >>}<% endif %>
+\noindent\hangindent=1.5em <% if pub.authors %><< pub.authors | join(", ") | tex | bold(pub.author) >> <% endif %><% if pub.releaseDate %>(<< pub.releaseDate | date | tex >>). <% endif %><< pub.name | tex >>.<% if pub.publisher %> \textit{<< pub.publisher | tex >>}<% if pub.volume %>, << pub.volume | tex >><% endif %>.<% elif pub.volume %> << pub.volume | tex >>.<% endif %><% if pub.url %> \href{<< pub.url | url >>}{<< pub.url | displayUrl | tex(wrap=true) >>}<% endif %>
 
-\vspace{4pt}
+\par\vspace{4pt}
 <% endfor %>
 
 <% endif %>

@@ -3,7 +3,7 @@
 << section("awards", "Honors & Awards") >>
 \begin{description}
 <% for award in awards %>
-  \item \textbf{<< award.title | tex >>} $|$ << award.awarder | tex >> $|$ << award.date | date | tex >><% if award.endDate %>--<< award.endDate | date | tex >><% endif %>
+  \item \textbf{<< award.title | tex >>}<% if award.awarder %> $|$ << award.awarder | tex >><% endif %><% if award.date or award.endDate %> $|$ << award.date | date | tex >><% endif %><% if award.endDate %>--<< award.endDate | date | tex >><% endif %>
 
 <% endfor %>
 \end{description}
