@@ -163,6 +163,21 @@ test("the CV wraps long publication URLs without changing the link target", () =
   assert.ok(linkTargets(out).includes(url));
 });
 
+test("each CV publication starts on its own line", () => {
+  const data = fixture();
+  data.publications = [
+    { name: "First Paper", url: "https://example.org/first" },
+    { name: "Second Paper", publisher: "Example Journal" },
+    { name: "Third Paper" },
+  ];
+  const out = join(directory(), "publications");
+  buildPdf(data, out, { template: "cv" });
+  assert.match(
+    inspect(out).text,
+    /^First Paper\. example\.org\/first\s*\nSecond Paper\. Example Journal\.\s*\nThird Paper\./m,
+  );
+});
+
 test("a long decomposed Unicode name and contact links survive a one-page resume build", () => {
   const data = fixture();
   const name = "Jänë Éléonore Dœ Exemplár Fernández-Exemple";
