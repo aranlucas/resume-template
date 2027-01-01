@@ -8,8 +8,10 @@ on:
       - synchronize
       - reopened
       - ready_for_review
+  push:
+    branches: [main]
     paths:
-      &pdf-paths [
+      [
         resume.json,
         resume.tex,
         resume.pdf,
@@ -27,9 +29,6 @@ on:
         .oxlintrc.json,
         .github/workflows/*.yml,
       ]
-  push:
-    branches: [main]
-    paths: *pdf-paths
   workflow_dispatch:
 permissions:
   contents: read
@@ -37,8 +36,47 @@ concurrency:
   group: pdf-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Start the workflow on every PR update so concurrency can cancel stale runs.
+  changed-files:
+    name: Check pdf paths
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      pull-requests: read
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      - id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: |
+            relevant:
+              - 'resume.json'
+              - 'resume.tex'
+              - 'resume.pdf'
+              - '.node-version'
+              - 'pnpm-workspace.yaml'
+              - 'templates/**'
+              - 'lib/**'
+              - 'bin/**'
+              - 'test/**'
+              - 'package.json'
+              - 'vitest.config.mjs'
+              - 'vitest.pdf.config.mjs'
+              - 'jsconfig.json'
+              - 'pnpm-lock.yaml'
+              - '.oxlintrc.json'
+              - '.github/workflows/*.yml'
+
   pdf:
-    if: ${{ github.event.pull_request.draft != true }}
+    needs: changed-files
+    if: >-
+      github.event.pull_request.draft != true &&
+      !cancelled() &&
+      (github.event_name != 'pull_request' || needs.changed-files.outputs.relevant == 'true')
     uses: ./.github/workflows/build-resume.yml
     with:
       verify: true
@@ -52,4 +90,8 @@ jobs:
       output: cv
       bundled-fonts-only: true
       template-ref: ${{ github.sha }}
-    if: ${{ github.event.pull_request.draft != true }}
+    needs: changed-files
+    if: >-
+      github.event.pull_request.draft != true &&
+      !cancelled() &&
+      (github.event_name != 'pull_request' || needs.changed-files.outputs.relevant == 'true')
